@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مخطط توزيع الطلبات</title>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+  <style>
+    body { margin: 0; padding: 0; font-family: sans-serif; }
+    #map { width: 100%; height: 80vh; }
+    #controls { padding: 10px; background: #f0f0f0; text-align: center; }
+    input[type="text"] { width: 60%; padding: 8px; }
+    button { padding: 8px 12px; }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <input type="text" id="shortUrl" placeholder="أدخل الرابط المختصر هنا" />
+    <button onclick="resolveUrl()">فك الرابط وإضافته للخريطة</button>
+  </div>
+  <div id="map"></div>
+
+  <script>
+    mapboxgl.accessToken = "pk.eyJ1IjoiYXloYW0tb2IiLCJhIjoiY21mMnE5M2dwMXZ4azJxczdnNHRtNGplYiJ9.tijFfPQqOZ_lbluGpsoG1A";
+
+    let map;
+    window.onload = () => {
+      map = new mapboxgl.Map({
+        container: 'map',
+        style: 'mapbox://styles/mapbox/streets-v11',
+        center: [35.9, 31.95],
+        zoom: 12
+      });
+    };
+
+    async function resolveUrl() {
+      const shortUrl = document.getElementById('shortUrl').value.trim();
+      if (!shortUrl) return alert('يرجى إدخال رابط مختصر');
+
+      try {
+        const res = await fetch(`/resolve?url=${encodeURIComponent(shortUrl)}`);
+        const data = await res.json();
+        const finalUrl = data.finalUrl;
+        console.log('الرابط النهائي:', finalUrl);
+
+        let coords = extractCoordinates(finalUrl);
+        if (!coords) return alert('لم يتم العثور على إحداثيات');
+
+        new mapboxgl.Marker().setLngLat([coords.lng, coords.lat]).addTo(map);
+        map.flyTo({ center: [coords.lng, coords.lat], zoom: 15 });
+      } catch (err) {
+        alert('حدث خطأ أثناء فك الرابط');
+        console.error(err);
+      }
+    }
+
+    function extractCoordinates(url) {
+      const match = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (match) return { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
+      return null;
+    }
+  </script>
+</body>
+</html>
